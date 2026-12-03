@@ -1,0 +1,17 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.mjs",
+    "build": "esbuild src/index.mjs --bundle --platform=node --target=node22 --format=esm --outfile=dist/index.mjs"
+  },
+  "dependencies": {
+    "@hono/aws-lambda": "^1.0.2",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.11",
+    "esbuild": "^0.28.2"
+  }
+}

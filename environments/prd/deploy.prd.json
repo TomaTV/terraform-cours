@@ -1,3 +1,4 @@
 {
-    "APP_NAME": "tomatv-iim"
+    "APP_NAME": "tomatv-iim",
+    "AWS_REGION": "eu-north-1"
 }

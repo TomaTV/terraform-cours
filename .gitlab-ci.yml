@@ -22,6 +22,7 @@ default:
   script:
     - tfenv install "$(python -c "import json; print(json.load(open('environments/$ENV/terraform.$ENV.json'))['TERRAFORM_VERSION'])")"
     - python infrastructure/scripts/terraform.py fronts $ENV
+    - python infrastructure/scripts/terraform.py api $ENV
 
 .deploy:assets:
   rules:
@@ -37,6 +38,14 @@ default:
     - apt-get install -y -qq nodejs > /dev/null
     - cd code/front && npm ci && NEXT_PUBLIC_ENV=$ENV npm run build && cd ../..
     - python infrastructure/scripts/deploy.folder.py front $ENV
+
+.deploy:api:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - curl -fsSL https://deb.nodesource.com/setup_24.x | bash - > /dev/null
+    - apt-get install -y -qq nodejs > /dev/null
+    - python infrastructure/scripts/deploy.api.py $ENV
 
 terraform:dev:
   extends: .terraform
@@ -61,13 +70,21 @@ deploy:front:dev:
   resource_group: dev
   needs: ["terraform:dev"]
 
+deploy:api:dev:
+  extends: .deploy:api
+  stage: dev
+  variables: { ENV: dev }
+  environment: dev
+  resource_group: dev
+  needs: ["terraform:dev"]
+
 terraform:prd:
   extends: .terraform
   stage: prd
   variables: { ENV: prd }
   environment: prd
   resource_group: prd
-  needs: ["deploy:assets:dev", "deploy:front:dev"]
+  needs: ["deploy:assets:dev", "deploy:front:dev", "deploy:api:dev"]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
@@ -82,6 +99,14 @@ deploy:assets:prd:
 
 deploy:front:prd:
   extends: .deploy:front
+  stage: prd
+  variables: { ENV: prd }
+  environment: prd
+  resource_group: prd
+  needs: ["terraform:prd"]
+
+deploy:api:prd:
+  extends: .deploy:api
   stage: prd
   variables: { ENV: prd }
   environment: prd

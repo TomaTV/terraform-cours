@@ -3,7 +3,7 @@ import sys
 import json
 
 # ------------------------------------------------------------ Inputs
-SERVICES = ['fronts']
+SERVICES = ['fronts', 'api']
 ENVIRONMENTS = ['dev', 'prd']
 
 if len(sys.argv) != 3:

@@ -42,7 +42,11 @@ jobs:
         run: cd code/front && npm ci && NEXT_PUBLIC_ENV=${{ inputs.env }} npm run build
       - name: Terraform
         run: python infrastructure/scripts/terraform.py fronts ${{ inputs.env }}
+      - name: Terraform api
+        run: python infrastructure/scripts/terraform.py api ${{ inputs.env }}
       - name: Deploy assets
         run: python infrastructure/scripts/deploy.folder.py assets ${{ inputs.env }}
       - name: Deploy front
         run: python infrastructure/scripts/deploy.folder.py front ${{ inputs.env }}
+      - name: Deploy api
+        run: python infrastructure/scripts/deploy.api.py ${{ inputs.env }}
