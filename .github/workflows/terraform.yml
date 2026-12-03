@@ -1,83 +1,40 @@
 # Secrets à définir dans GitHub > Settings > Secrets and variables > Actions :
-# AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION, TFSTATE_BUCKET, APP
+# AWS__TFSTATE_BUCKET, AWS__TFSTATE_REGION, TF_DEV__AWS_ACCESS_KEY, TF_DEV__AWS_SECRET_KEY
 
-name: Terraform
+name: Deploy dev
 
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
-    inputs:
-      env:
-        description: Environnement
-        type: choice
-        options: [dev, prod]
-        default: dev
-      action:
-        description: Action
-        type: choice
-        options: [plan, apply, destroy]
-        default: plan
 
 concurrency:
-  group: terraform
+  group: deploy-dev
   cancel-in-progress: false
 
 env:
-  TF_VERSION: "1.14.3"
-  AWS_ACCESS_KEY: ${{ secrets.AWS_ACCESS_KEY }}
-  AWS_SECRET_KEY: ${{ secrets.AWS_SECRET_KEY }}
-  AWS_REGION: ${{ secrets.AWS_REGION }}
-  TFSTATE_BUCKET: ${{ secrets.TFSTATE_BUCKET }}
-  APP: ${{ secrets.APP }}
-
-defaults:
-  run:
-    shell: bash
+  AWS__TFSTATE_BUCKET: ${{ secrets.AWS__TFSTATE_BUCKET }}
+  AWS__TFSTATE_REGION: ${{ secrets.AWS__TFSTATE_REGION }}
+  TF_DEV__AWS_ACCESS_KEY: ${{ secrets.TF_DEV__AWS_ACCESS_KEY }}
+  TF_DEV__AWS_SECRET_KEY: ${{ secrets.TF_DEV__AWS_SECRET_KEY }}
 
 jobs:
-  plan:
-    if: github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    container: python:3.12-bookworm
-    strategy:
-      matrix:
-        env: [dev, prod]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install tfenv
-        run: |
-          git clone --depth 1 https://github.com/tfutils/tfenv.git ~/.tfenv
-          echo "$HOME/.tfenv/bin" >> "$GITHUB_PATH"
-          pip install -q python-dotenv
-      - run: python infrastructure/scripts/terraform.py fronts ${{ matrix.env }} plan
-
   deploy-dev:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: plan
     runs-on: ubuntu-latest
     container: python:3.12-bookworm
     environment: dev
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - name: Install tfenv
+      - name: Install tfenv, Terraform et dépendances Python
         run: |
           git clone --depth 1 https://github.com/tfutils/tfenv.git ~/.tfenv
           echo "$HOME/.tfenv/bin" >> "$GITHUB_PATH"
-          pip install -q python-dotenv
-      - run: python infrastructure/scripts/terraform.py fronts dev apply
-
-  manual:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    container: python:3.12-bookworm
-    environment: ${{ inputs.env }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install tfenv
-        run: |
-          git clone --depth 1 https://github.com/tfutils/tfenv.git ~/.tfenv
-          echo "$HOME/.tfenv/bin" >> "$GITHUB_PATH"
-          pip install -q python-dotenv
-      - run: python infrastructure/scripts/terraform.py fronts ${{ inputs.env }} ${{ inputs.action }}
+          ~/.tfenv/bin/tfenv install "$(python -c "import json; print(json.load(open('environments/dev/terraform.dev.json'))['TERRAFORM_VERSION'])")"
+          pip install -q python-dotenv boto3
+      - name: Terraform
+        run: python infrastructure/scripts/terraform.py fronts dev
+      - name: Deploy assets
+        run: python infrastructure/scripts/deploy.folder.py assets dev

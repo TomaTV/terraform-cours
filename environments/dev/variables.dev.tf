@@ -7,13 +7,13 @@ variable "aws_secret_key" {
 }
 
 variable "aws_app_region" {
-    type = string
+    default = "eu-north-1"
 }
 
 variable "app" {
-    type = string
+    default = "tomatv-iim"
 }
 
 variable "env" {
-    type = string
+    default = "dev"
 }
