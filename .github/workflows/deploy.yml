@@ -22,10 +22,8 @@ jobs:
       AWS__TFSTATE_REGION: ${{ secrets.AWS__TFSTATE_REGION }}
       TF_DEV__AWS_ACCESS_KEY: ${{ secrets.TF_DEV__AWS_ACCESS_KEY }}
       TF_DEV__AWS_SECRET_KEY: ${{ secrets.TF_DEV__AWS_SECRET_KEY }}
-      TF_PREPROD__AWS_ACCESS_KEY: ${{ secrets.TF_PREPROD__AWS_ACCESS_KEY }}
-      TF_PREPROD__AWS_SECRET_KEY: ${{ secrets.TF_PREPROD__AWS_SECRET_KEY }}
-      TF_PROD__AWS_ACCESS_KEY: ${{ secrets.TF_PROD__AWS_ACCESS_KEY }}
-      TF_PROD__AWS_SECRET_KEY: ${{ secrets.TF_PROD__AWS_SECRET_KEY }}
+      TF_PRD__AWS_ACCESS_KEY: ${{ secrets.TF_PRD__AWS_ACCESS_KEY }}
+      TF_PRD__AWS_SECRET_KEY: ${{ secrets.TF_PRD__AWS_SECRET_KEY }}
     defaults:
       run:
         shell: bash

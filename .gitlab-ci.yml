@@ -1,15 +1,13 @@
 # Variables à définir dans GitLab > Settings > CI/CD > Variables :
 # AWS__TFSTATE_BUCKET, AWS__TFSTATE_REGION,
 # TF_DEV__AWS_ACCESS_KEY, TF_DEV__AWS_SECRET_KEY,
-# TF_PREPROD__AWS_ACCESS_KEY, TF_PREPROD__AWS_SECRET_KEY,
-# TF_PROD__AWS_ACCESS_KEY, TF_PROD__AWS_SECRET_KEY (toutes les clés en Masked)
+# TF_PRD__AWS_ACCESS_KEY, TF_PRD__AWS_SECRET_KEY (toutes les clés en Masked)
 #
-# Push sur main : dev puis preprod. Prod : bouton play sur le job terraform:prod.
+# Push sur main : dev. Prd : bouton play sur le job terraform:prd.
 
 stages:
   - dev
-  - preprod
-  - prod
+  - prd
 
 default:
   image: python:3.12-bookworm
@@ -46,37 +44,21 @@ deploy:assets:dev:
   resource_group: dev
   needs: ["terraform:dev"]
 
-terraform:preprod:
+terraform:prd:
   extends: .terraform
-  stage: preprod
-  variables: { ENV: preprod }
-  environment: preprod
-  resource_group: preprod
+  stage: prd
+  variables: { ENV: prd }
+  environment: prd
+  resource_group: prd
   needs: ["deploy:assets:dev"]
-
-deploy:assets:preprod:
-  extends: .deploy:assets
-  stage: preprod
-  variables: { ENV: preprod }
-  environment: preprod
-  resource_group: preprod
-  needs: ["terraform:preprod"]
-
-terraform:prod:
-  extends: .terraform
-  stage: prod
-  variables: { ENV: prod }
-  environment: prod
-  resource_group: prod
-  needs: ["deploy:assets:preprod"]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
 
-deploy:assets:prod:
+deploy:assets:prd:
   extends: .deploy:assets
-  stage: prod
-  variables: { ENV: prod }
-  environment: prod
-  resource_group: prod
-  needs: ["terraform:prod"]
+  stage: prd
+  variables: { ENV: prd }
+  environment: prd
+  resource_group: prd
+  needs: ["terraform:prd"]

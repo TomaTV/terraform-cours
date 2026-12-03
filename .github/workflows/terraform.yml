@@ -1,21 +1,20 @@
 # Secrets à définir dans GitHub > Settings > Secrets and variables > Actions :
 # AWS__TFSTATE_BUCKET, AWS__TFSTATE_REGION,
 # TF_DEV__AWS_ACCESS_KEY, TF_DEV__AWS_SECRET_KEY,
-# TF_PREPROD__AWS_ACCESS_KEY, TF_PREPROD__AWS_SECRET_KEY,
-# TF_PROD__AWS_ACCESS_KEY, TF_PROD__AWS_SECRET_KEY
+# TF_PRD__AWS_ACCESS_KEY, TF_PRD__AWS_SECRET_KEY
 #
-# Push sur main : dev puis preprod.
-# Prod : Actions > Deploy dev, preprod, prod > Run workflow, cocher "Déployer la prod".
+# Push sur main : dev.
+# Prd : Actions > Deploy dev, prd > Run workflow, cocher "Déployer prd".
 
-name: Deploy dev, preprod, prod
+name: Deploy dev, prd
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
-      prod:
-        description: Déployer la prod
+      prd:
+        description: Déployer prd
         type: boolean
         default: false
 
@@ -26,17 +25,10 @@ jobs:
       env: dev
     secrets: inherit
 
-  preprod:
+  prd:
     needs: dev
+    if: github.event_name == 'workflow_dispatch' && inputs.prd
     uses: ./.github/workflows/deploy.yml
     with:
-      env: preprod
-    secrets: inherit
-
-  prod:
-    needs: preprod
-    if: github.event_name == 'workflow_dispatch' && inputs.prod
-    uses: ./.github/workflows/deploy.yml
-    with:
-      env: prod
+      env: prd
     secrets: inherit

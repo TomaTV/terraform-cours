@@ -15,5 +15,5 @@ variable "app" {
 }
 
 variable "env" {
-    default = "prod"
+    default = "prd"
 }
