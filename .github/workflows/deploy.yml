@@ -35,7 +35,14 @@ jobs:
           echo "$HOME/.tfenv/bin" >> "$GITHUB_PATH"
           ~/.tfenv/bin/tfenv install "$(python -c "import json; print(json.load(open('environments/${{ inputs.env }}/terraform.${{ inputs.env }}.json'))['TERRAFORM_VERSION'])")"
           pip install -q python-dotenv boto3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build front
+        run: cd code/front && npm ci && NEXT_PUBLIC_ENV=${{ inputs.env }} npm run build
       - name: Terraform
         run: python infrastructure/scripts/terraform.py fronts ${{ inputs.env }}
       - name: Deploy assets
         run: python infrastructure/scripts/deploy.folder.py assets ${{ inputs.env }}
+      - name: Deploy front
+        run: python infrastructure/scripts/deploy.folder.py front ${{ inputs.env }}

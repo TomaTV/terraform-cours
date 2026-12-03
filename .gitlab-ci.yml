@@ -29,6 +29,15 @@ default:
   script:
     - python infrastructure/scripts/deploy.folder.py assets $ENV
 
+.deploy:front:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - curl -fsSL https://deb.nodesource.com/setup_24.x | bash - > /dev/null
+    - apt-get install -y -qq nodejs > /dev/null
+    - cd code/front && npm ci && NEXT_PUBLIC_ENV=$ENV npm run build && cd ../..
+    - python infrastructure/scripts/deploy.folder.py front $ENV
+
 terraform:dev:
   extends: .terraform
   stage: dev
@@ -44,19 +53,35 @@ deploy:assets:dev:
   resource_group: dev
   needs: ["terraform:dev"]
 
+deploy:front:dev:
+  extends: .deploy:front
+  stage: dev
+  variables: { ENV: dev }
+  environment: dev
+  resource_group: dev
+  needs: ["terraform:dev"]
+
 terraform:prd:
   extends: .terraform
   stage: prd
   variables: { ENV: prd }
   environment: prd
   resource_group: prd
-  needs: ["deploy:assets:dev"]
+  needs: ["deploy:assets:dev", "deploy:front:dev"]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
 
 deploy:assets:prd:
   extends: .deploy:assets
+  stage: prd
+  variables: { ENV: prd }
+  environment: prd
+  resource_group: prd
+  needs: ["terraform:prd"]
+
+deploy:front:prd:
+  extends: .deploy:front
   stage: prd
   variables: { ENV: prd }
   environment: prd

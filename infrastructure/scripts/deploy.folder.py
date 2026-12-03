@@ -5,7 +5,8 @@ import boto3
 import mimetypes
 
 # ------------------------------------------------------------ Inputs
-FOLDERS = ['assets']
+FOLDERS = ['assets', 'front']
+BUILDS = {'front': 'front/out'}
 ENVIRONMENTS = ['dev', 'prd']
 
 if len(sys.argv) != 3:
@@ -67,10 +68,10 @@ def upload_to_s3(bucket_name, folder_path):
 
                 local_path = os.path.join(root, filename)
                 relative_path = os.path.relpath(local_path, folder_path)
-                client.upload_file(local_path, bucket_name, relative_path, ExtraArgs={
-                    'ContentType': content_type,
-                    'ACL': "public-read"
-                })
+                extra_args = {'ContentType': content_type}
+                if folder == 'assets':
+                    extra_args['ACL'] = "public-read"
+                client.upload_file(local_path, bucket_name, relative_path.replace(os.sep, '/'), ExtraArgs=extra_args)
         
         print(f"Folder uploaded to S3")
     except Exception as e:
@@ -79,7 +80,7 @@ def upload_to_s3(bucket_name, folder_path):
 
 # ------------------------------------------------------------ Script
 # Deploy folder to S3
-upload_to_s3(f"{config['APP_NAME']}-{env}-{folder}", f"{home_code}/{folder}")
+upload_to_s3(f"{config['APP_NAME']}-{env}-{folder}", f"{home_code}/{BUILDS.get(folder, folder)}")
 
 # Clear CDN cache
 # clear_cdn(config[f'CDN_ID_{folder.upper()}'])
