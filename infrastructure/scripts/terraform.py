@@ -67,7 +67,7 @@ backend_config = f'-backend-config="bucket={backend_bucket}" -backend-config="ke
 execute(f"cd infrastructure/terraform/{service} && terraform init {backend_config}")
 
 # Apply terraform
-execute(f"cd infrastructure/terraform/{service} && terraform apply --auto-approve -var='aws_access_key={backend_access_key}' -var='aws_secret_key={backend_secret_key}'")
+execute(f"cd infrastructure/terraform/{service} && terraform apply --auto-approve -lock-timeout=10m -var='aws_access_key={backend_access_key}' -var='aws_secret_key={backend_secret_key}'")
 
 # clear
 execute(f"cd {home_terraform}/{service} && rm -rf .terraform tmp variables.*.tf")

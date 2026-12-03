@@ -48,6 +48,7 @@ def update_lambda(function_name, zip_path):
             aws_access_key_id=os.getenv(f"TF_{env.upper()}__AWS_ACCESS_KEY"),
             aws_secret_access_key=os.getenv(f"TF_{env.upper()}__AWS_SECRET_KEY")
         )
+        client.get_waiter('function_updated_v2').wait(FunctionName=function_name)
         with open(zip_path, 'rb') as zip_file:
             client.update_function_code(FunctionName=function_name, ZipFile=zip_file.read())
         client.get_waiter('function_updated_v2').wait(FunctionName=function_name)
