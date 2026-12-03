@@ -5,6 +5,8 @@
 !docker-compose.yml
 !Dockerfile
 !Dockerfile.*
+!.github/
+!.gitlab-ci.yml
 
 !.vscode/
 !code/

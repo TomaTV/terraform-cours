@@ -1,0 +1,53 @@
+# Variables à définir dans GitLab > Settings > CI/CD > Variables :
+# AWS_ACCESS_KEY, AWS_SECRET_KEY (Masked), AWS_REGION, TFSTATE_BUCKET, APP
+
+stages:
+  - plan
+  - deploy
+
+default:
+  image: python:3.12-bookworm
+  before_script:
+    - git clone --depth 1 https://github.com/tfutils/tfenv.git ~/.tfenv
+    - export PATH="$HOME/.tfenv/bin:$PATH"
+    - pip install -q python-dotenv
+
+variables:
+  TF_VERSION: "1.14.3"
+
+.plan:
+  stage: plan
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+plan:dev:
+  extends: .plan
+  script:
+    - python infrastructure/scripts/terraform.py fronts dev plan
+
+plan:prod:
+  extends: .plan
+  script:
+    - python infrastructure/scripts/terraform.py fronts prod plan
+
+deploy:dev:
+  stage: deploy
+  environment: dev
+  resource_group: dev
+  needs: ["plan:dev"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - python infrastructure/scripts/terraform.py fronts dev apply
+
+deploy:prod:
+  stage: deploy
+  environment: prod
+  resource_group: prod
+  needs: ["plan:prod", "deploy:dev"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  script:
+    - python infrastructure/scripts/terraform.py fronts prod apply

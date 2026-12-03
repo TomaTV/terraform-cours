@@ -7,13 +7,13 @@ variable "aws_secret_key" {
 }
 
 variable "aws_app_region" {
-    default = "eu-north-1"
+    type = string
 }
 
 variable "app" {
-    default = "terraformcoursiim"
+    type = string
 }
 
 variable "env" {
-    default = "dev"
+    type = string
 }
