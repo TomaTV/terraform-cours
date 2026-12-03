@@ -1,40 +1,42 @@
 # Secrets à définir dans GitHub > Settings > Secrets and variables > Actions :
-# AWS__TFSTATE_BUCKET, AWS__TFSTATE_REGION, TF_DEV__AWS_ACCESS_KEY, TF_DEV__AWS_SECRET_KEY
+# AWS__TFSTATE_BUCKET, AWS__TFSTATE_REGION,
+# TF_DEV__AWS_ACCESS_KEY, TF_DEV__AWS_SECRET_KEY,
+# TF_PREPROD__AWS_ACCESS_KEY, TF_PREPROD__AWS_SECRET_KEY,
+# TF_PROD__AWS_ACCESS_KEY, TF_PROD__AWS_SECRET_KEY
+#
+# Push sur main : dev puis preprod.
+# Prod : Actions > Deploy dev, preprod, prod > Run workflow, cocher "Déployer la prod".
 
-name: Deploy dev
+name: Deploy dev, preprod, prod
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
-concurrency:
-  group: deploy-dev
-  cancel-in-progress: false
-
-env:
-  AWS__TFSTATE_BUCKET: ${{ secrets.AWS__TFSTATE_BUCKET }}
-  AWS__TFSTATE_REGION: ${{ secrets.AWS__TFSTATE_REGION }}
-  TF_DEV__AWS_ACCESS_KEY: ${{ secrets.TF_DEV__AWS_ACCESS_KEY }}
-  TF_DEV__AWS_SECRET_KEY: ${{ secrets.TF_DEV__AWS_SECRET_KEY }}
+    inputs:
+      prod:
+        description: Déployer la prod
+        type: boolean
+        default: false
 
 jobs:
-  deploy-dev:
-    runs-on: ubuntu-latest
-    container: python:3.12-bookworm
-    environment: dev
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install tfenv, Terraform et dépendances Python
-        run: |
-          git clone --depth 1 https://github.com/tfutils/tfenv.git ~/.tfenv
-          echo "$HOME/.tfenv/bin" >> "$GITHUB_PATH"
-          ~/.tfenv/bin/tfenv install "$(python -c "import json; print(json.load(open('environments/dev/terraform.dev.json'))['TERRAFORM_VERSION'])")"
-          pip install -q python-dotenv boto3
-      - name: Terraform
-        run: python infrastructure/scripts/terraform.py fronts dev
-      - name: Deploy assets
-        run: python infrastructure/scripts/deploy.folder.py assets dev
+  dev:
+    uses: ./.github/workflows/deploy.yml
+    with:
+      env: dev
+    secrets: inherit
+
+  preprod:
+    needs: dev
+    uses: ./.github/workflows/deploy.yml
+    with:
+      env: preprod
+    secrets: inherit
+
+  prod:
+    needs: preprod
+    if: github.event_name == 'workflow_dispatch' && inputs.prod
+    uses: ./.github/workflows/deploy.yml
+    with:
+      env: prod
+    secrets: inherit

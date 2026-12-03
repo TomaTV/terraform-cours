@@ -1,9 +1,15 @@
 # Variables à définir dans GitLab > Settings > CI/CD > Variables :
-# AWS__TFSTATE_BUCKET, AWS__TFSTATE_REGION, TF_DEV__AWS_ACCESS_KEY (Masked), TF_DEV__AWS_SECRET_KEY (Masked)
+# AWS__TFSTATE_BUCKET, AWS__TFSTATE_REGION,
+# TF_DEV__AWS_ACCESS_KEY, TF_DEV__AWS_SECRET_KEY,
+# TF_PREPROD__AWS_ACCESS_KEY, TF_PREPROD__AWS_SECRET_KEY,
+# TF_PROD__AWS_ACCESS_KEY, TF_PROD__AWS_SECRET_KEY (toutes les clés en Masked)
+#
+# Push sur main : dev puis preprod. Prod : bouton play sur le job terraform:prod.
 
 stages:
-  - terraform
-  - deploy
+  - dev
+  - preprod
+  - prod
 
 default:
   image: python:3.12-bookworm
@@ -12,22 +18,65 @@ default:
     - export PATH="$HOME/.tfenv/bin:$PATH"
     - pip install -q python-dotenv boto3
 
-terraform:dev:
-  stage: terraform
-  environment: dev
-  resource_group: dev
+.terraform:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
-    - tfenv install "$(python -c "import json; print(json.load(open('environments/dev/terraform.dev.json'))['TERRAFORM_VERSION'])")"
-    - python infrastructure/scripts/terraform.py fronts dev
+    - tfenv install "$(python -c "import json; print(json.load(open('environments/$ENV/terraform.$ENV.json'))['TERRAFORM_VERSION'])")"
+    - python infrastructure/scripts/terraform.py fronts $ENV
+
+.deploy:assets:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - python infrastructure/scripts/deploy.folder.py assets $ENV
+
+terraform:dev:
+  extends: .terraform
+  stage: dev
+  variables: { ENV: dev }
+  environment: dev
+  resource_group: dev
 
 deploy:assets:dev:
-  stage: deploy
+  extends: .deploy:assets
+  stage: dev
+  variables: { ENV: dev }
   environment: dev
   resource_group: dev
   needs: ["terraform:dev"]
+
+terraform:preprod:
+  extends: .terraform
+  stage: preprod
+  variables: { ENV: preprod }
+  environment: preprod
+  resource_group: preprod
+  needs: ["deploy:assets:dev"]
+
+deploy:assets:preprod:
+  extends: .deploy:assets
+  stage: preprod
+  variables: { ENV: preprod }
+  environment: preprod
+  resource_group: preprod
+  needs: ["terraform:preprod"]
+
+terraform:prod:
+  extends: .terraform
+  stage: prod
+  variables: { ENV: prod }
+  environment: prod
+  resource_group: prod
+  needs: ["deploy:assets:preprod"]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-  script:
-    - python infrastructure/scripts/deploy.folder.py assets dev
+      when: manual
+
+deploy:assets:prod:
+  extends: .deploy:assets
+  stage: prod
+  variables: { ENV: prod }
+  environment: prod
+  resource_group: prod
+  needs: ["terraform:prod"]

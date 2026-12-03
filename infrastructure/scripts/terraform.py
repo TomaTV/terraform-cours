@@ -4,7 +4,7 @@ import json
 
 # ------------------------------------------------------------ Inputs
 SERVICES = ['fronts']
-ENVIRONMENTS = ['dev']
+ENVIRONMENTS = ['dev', 'preprod', 'prod']
 
 if len(sys.argv) != 3:
     print("Usage: terraform.py <service> <environment>")

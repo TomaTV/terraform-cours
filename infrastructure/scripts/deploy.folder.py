@@ -6,7 +6,7 @@ import mimetypes
 
 # ------------------------------------------------------------ Inputs
 FOLDERS = ['assets']
-ENVIRONMENTS = ['dev']
+ENVIRONMENTS = ['dev', 'preprod', 'prod']
 
 if len(sys.argv) != 3:
     print("Usage: deploy.folder.py <folder> <environment>")
